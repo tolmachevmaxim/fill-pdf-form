@@ -12,3 +12,16 @@ venv/
 /tmp/
 *_filled.pdf
 preview/
+
+# Personal data — never commit signatures, scans, or filled forms with real PII
+*signature*.png
+*signature*.jpg
+*signature*.jpeg
+*sig.png
+*passport*
+*.pdf
+!assets/*.pdf
+
+# Personal config overrides (keep examples in assets/)
+config.json
+local_config.json
