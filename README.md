@@ -65,18 +65,15 @@ The script computes the *typographic baseline* — `y_top + ascender × font_siz
 
 ## Checkboxes
 
-PDFs commonly render `☐` as a graphic primitive that's invisible to text extraction — so anchoring on the checkbox itself doesn't work. The reliable approach: anchor on the *label text* next to the box, then nudge a Unicode tick into the box with `xy` (absolute) or a negative `x_offset`.
+Use `"checkbox": "<label>"` instead of `anchor`/`xy` and the script will find the empty square (`☐` U+2610, or a private-use placeholder glyph that PDFs commonly use for boxes), then center the tick inside it. No coordinates to tune.
 
 ```json
-{ "page": 1, "xy": [51, 559], "value": "✓", "font_size": 10 }
+{ "page": 1, "checkbox": "I consent to data processing", "value": "✓" }
 ```
 
-How to find the right `xy`:
-1. Render the page once with `preview.py --dpi 300`.
-2. Crop tight to the checkbox area in `fill.py`'s probe mode (or just guess from the page coordinates — `probe.py` shows you the label's box, the checkbox is usually 8-15pt to its left).
-3. Iterate one or two times. `font_size` around `10-12` fills a standard 8-10pt square.
+How it works: PDFs draw checkboxes either as real Unicode box characters or as a tiny glyph whose code point is in the private-use area (e.g. `U+0001`) — but in both cases there's a real bounding box for the glyph, just with no extractable letter. `fill.py` scans `get_text("rawdict")` for any small (~5-15pt) near-square glyph horizontally to the left of the label and vertically aligned with it, then sizes/positions the tick to land in the middle of that box. Fallbacks are available: pass `"xy": [x, y]` if auto-detect misses (rare).
 
-Glyphs that work cleanly in Arial Unicode: `✓` (U+2713), `✗` (U+2717), `☑` (U+2611), `X`.
+Glyphs that work cleanly in Arial Unicode: `✓` (U+2713), `✗` (U+2717), `☑` (U+2611), `X`. Default value is `✓`.
 
 ## Common gotchas
 

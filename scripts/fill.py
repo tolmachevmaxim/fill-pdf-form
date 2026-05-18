@@ -6,7 +6,7 @@ Usage:
 
 Config schema (JSON):
 {
-  "font_path": "/Library/Fonts/Arial Unicode.ttf",   // optional, default below
+  "font_path": "/Library/Fonts/Arial Unicode.ttf",   // optional
   "font_size": 10,                                    // optional
   "color":    [0, 0, 0.5],                            // optional RGB 0..1
   "fields": [
@@ -20,14 +20,21 @@ Config schema (JSON):
     },
     {
       "page": 1,
-      "xy": [120, 200],           // alternatively, absolute coords (baseline)
+      "xy": [120, 200],           // absolute coords (text baseline)
       "value": "SW1A 1AA"
+    },
+    {
+      "page": 1,
+      "checkbox": "Я даю согласие", // find ☐ near this label, center ✓ in it
+      "value": "✓"                  // default if omitted
     }
   ]
 }
 
-A field is positioned via EITHER (anchor + optional offsets) OR (xy).
-Anchor matching is case-insensitive substring on the joined word stream.
+Three ways to position a field:
+  - `anchor` (+ optional offsets) — text placed right after the label
+  - `xy` — absolute coordinates
+  - `checkbox` — auto-find the ☐ glyph nearest the label, center the value
 """
 import json
 import sys
@@ -82,6 +89,62 @@ def _baseline_y(page, rect):
     return best[1] if best else fallback
 
 
+CHECKBOX_GLYPHS = set("☐❐□▢❑❒❏☑☒◻◼")
+
+
+def find_checkbox_near(page, label: str, max_dx: float = 80.0):
+    """Find the checkbox glyph (☐ / private-use box) closest to `label`.
+
+    PDFs render checkboxes either as Unicode box chars (☐ U+2610) or as
+    private-use glyphs (often U+0001 in scanned-then-rebuilt forms). They are
+    real characters with a bbox — we just need to identify them. The bbox of
+    such a glyph has aspect ratio ~1 (height ≈ width) and width 5-15pt.
+
+    Returns the rect of the checkbox, or None if not found.
+    """
+    label_rects = page.search_for(label)
+    if not label_rects:
+        return None
+    lr = label_rects[0]
+    label_cy = (lr.y0 + lr.y1) / 2
+
+    best = None
+    d = page.get_text("rawdict")
+    for block in d.get("blocks", []):
+        if block.get("type") != 0:
+            continue
+        for line in block.get("lines", []):
+            for span in line.get("spans", []):
+                for ch in span.get("chars", []):
+                    c = ch["c"]
+                    bb = ch["bbox"]
+                    w = bb[2] - bb[0]
+                    h = bb[3] - bb[1]
+                    # Either a known box-ish glyph, OR a small square glyph
+                    # whose code point looks like a private-use placeholder.
+                    is_box = c in CHECKBOX_GLYPHS or (
+                        ord(c) < 0x20
+                        and 5 <= w <= 15
+                        and 5 <= h <= 15
+                        and 0.7 <= (w / h) <= 1.4
+                    )
+                    if not is_box:
+                        continue
+                    # must be vertically aligned with the label and to its left
+                    cy = (bb[1] + bb[3]) / 2
+                    if abs(cy - label_cy) > max(h, 6):
+                        continue
+                    if bb[2] > lr.x0 + 4:  # box must be left of (or barely overlap) label
+                        continue
+                    dx = lr.x0 - bb[2]
+                    if dx > max_dx:
+                        continue
+                    score = dx  # closer to label wins
+                    if best is None or score < best[0]:
+                        best = (score, fitz.Rect(*bb))
+    return best[1] if best else None
+
+
 def find_anchor_xy(page, anchor: str, occurrence: int = 1):
     """Return (x_right, baseline_y) of the Nth anchor occurrence on the page.
 
@@ -134,12 +197,33 @@ def main():
             misses.append(f"page {pno + 1} out of range")
             continue
         page = doc[pno]
-        value = str(field.get("value", ""))
+        value = str(field.get("value", "") or ("✓" if "checkbox" in field else ""))
         if not value:
             continue
 
-        if "xy" in field:
+        local_size = field.get("font_size", font_size)
+
+        if "checkbox" in field:
+            box = find_checkbox_near(page, field["checkbox"])
+            if box is None:
+                misses.append(f"page {pno + 1}: checkbox near {field['checkbox']!r} not found")
+                continue
+            # Visually center the glyph inside the box. The tick's actual
+            # painted bbox is roughly half the font size wide and ~0.7×fs tall
+            # sitting above the baseline. We pick the font size to match the
+            # box height, then position so the glyph's optical center lands on
+            # the box center.
+            box_w = box.x1 - box.x0
+            box_h = box.y1 - box.y0
+            local_size = field.get("font_size", min(box_w, box_h) * 1.4)
+            x = box.x0 + (box_w - local_size * 0.55) / 2
+            y = box.y1 - (box_h - local_size * 0.7) / 2
+            x += float(field.get("x_offset", 0))
+            y += float(field.get("y_offset", 0))
+        elif "xy" in field:
             x, y = field["xy"]
+            x += float(field.get("x_offset", 0))
+            y += float(field.get("y_offset", 0))
         else:
             anchor = field.get("anchor", "")
             occurrence = int(field.get("occurrence", 1))
@@ -156,7 +240,7 @@ def main():
             value,
             fontname="overlay",
             fontfile=font_path,
-            fontsize=field.get("font_size", font_size),
+            fontsize=local_size,
             color=color,
         )
 

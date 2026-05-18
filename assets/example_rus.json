@@ -12,7 +12,7 @@
     {"page": 1, "anchor": "Телефон",     "value": "+7 495 123-45-67",        "x_offset": 8},
     {"page": 1, "anchor": "наименование мед. учреждения", "value": "General Hospital", "x_offset": 8},
     {"page": 1, "anchor": "Дата:",       "value": "01.01.2026",              "x_offset": 8, "occurrence": 1},
-    {"_comment": "Checkbox: ☐ is a graphic primitive (invisible to text extract). Use absolute xy inside the box. Coordinates here are placeholders — probe your specific form.",
-     "page": 1, "xy": [51, 559],         "value": "✓",                        "font_size": 10}
+    {"_comment": "Checkbox: scripts/fill.py auto-detects the ☐ glyph (U+2610 or private-use square) nearest to the label and centers the tick inside it. No coordinates needed.",
+     "page": 1, "checkbox": "Я даю согласие",     "value": "✓"}
   ]
 }
