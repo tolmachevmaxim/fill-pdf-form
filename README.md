@@ -75,6 +75,36 @@ How it works: PDFs draw checkboxes either as real Unicode box characters or as a
 
 Glyphs that work cleanly in Arial Unicode: `✓` (U+2713), `✗` (U+2717), `☑` (U+2611), `X`. Default value is `✓`.
 
+## Signatures and other raster overlays
+
+Add an `image` key to any field — the overlay becomes the PNG/JPG instead of typed text. Positioning works exactly the same (anchor / xy / checkbox). The image's bottom-left lands on the resolved baseline, so for a signature on a `Signature: __________` line, just anchor on "Signature:" and the image sits on the line:
+
+```json
+{
+  "page": 2,
+  "anchor": "Signature:",
+  "image": "/path/to/signature.png",
+  "width": 90,
+  "x_offset": 5,
+  "y_offset": -2
+}
+```
+
+`width` is in PDF points; height is auto-scaled from the source aspect ratio (or pass `height` to force it). Use a PNG with an alpha channel so the signature isn't sitting on a white tile.
+
+### Preparing a signature image
+
+If you only have a phone photo on textured paper / passport, the included recipe (no extra dependencies beyond Pillow + numpy) cleans it up:
+
+1. Convert to luminance.
+2. Hard-threshold at ~95 (dark ink wins; lighter tones become transparent).
+3. Drop small connected components (<80 px) to kill paper-texture specks.
+4. Trim to bbox, pad a few pixels, rotate as needed.
+
+The result is a transparent PNG with pure-black strokes — pastes cleanly over any form's signature line.
+
+A complete extractor script isn't bundled — it's three dozen lines of Pillow + numpy and depends on the source quality; ask Claude to generate one for your specific photo.
+
 ## Common gotchas
 
 - **Cyrillic / Vietnamese shows as boxes** → font lacks the script. Pass a Unicode TTF via `font_path` (Arial Unicode, DejaVu Sans, Noto Sans).

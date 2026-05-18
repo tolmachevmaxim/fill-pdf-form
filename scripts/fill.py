@@ -27,14 +27,21 @@ Config schema (JSON):
       "page": 1,
       "checkbox": "Я даю согласие", // find ☐ near this label, center ✓ in it
       "value": "✓"                  // default if omitted
+    },
+    {
+      "page": 2,
+      "anchor": "Signature:",       // OR xy
+      "image": "/path/to/sig.png",  // raster overlay (PNG with alpha works)
+      "width": 80,                  // points; height auto-scaled (or set "height")
+      "y_offset": -25               // PNG paste origin is top-left of the box,
+                                    // so usually negative to lift above baseline
     }
   ]
 }
 
-Three ways to position a field:
-  - `anchor` (+ optional offsets) — text placed right after the label
-  - `xy` — absolute coordinates
-  - `checkbox` — auto-find the ☐ glyph nearest the label, center the value
+Three ways to position a text field — anchor / xy / checkbox.
+For raster overlays (signatures, stamps): add an `image` key (alongside any
+positioning method) and the overlay becomes the PNG/JPG, not text.
 """
 import json
 import sys
@@ -198,7 +205,7 @@ def main():
             continue
         page = doc[pno]
         value = str(field.get("value", "") or ("✓" if "checkbox" in field else ""))
-        if not value:
+        if not value and "image" not in field:
             continue
 
         local_size = field.get("font_size", font_size)
@@ -235,14 +242,31 @@ def main():
             x = ax + float(field.get("x_offset", DEFAULT_X_OFFSET))
             y = ay + float(field.get("y_offset", DEFAULT_Y_OFFSET))
 
-        page.insert_text(
-            (x, y),
-            value,
-            fontname="overlay",
-            fontfile=font_path,
-            fontsize=local_size,
-            color=color,
-        )
+        if "image" in field:
+            img_path = field["image"]
+            try:
+                # We need to know the source image aspect ratio to compute
+                # the placement rect. Open via fitz to avoid an extra Pillow dep.
+                pix = fitz.Pixmap(img_path)
+                aspect = pix.height / pix.width if pix.width else 1.0
+                pix = None
+            except Exception:
+                aspect = 0.3  # sensible default for a signature
+            w = float(field.get("width", 80))
+            h = float(field.get("height", w * aspect))
+            # `x, y` is the text baseline; paste the image with its bottom-left
+            # at that point so signatures sit on the form's signature line.
+            rect = fitz.Rect(x, y - h, x + w, y)
+            page.insert_image(rect, filename=img_path, keep_proportion=True)
+        else:
+            page.insert_text(
+                (x, y),
+                value,
+                fontname="overlay",
+                fontfile=font_path,
+                fontsize=local_size,
+                color=color,
+            )
 
     # Subset embedded fonts so we don't ship 20MB+ of Arial Unicode glyphs we
     # never used. `garbage=4` + `deflate=True` further shrinks the result.
