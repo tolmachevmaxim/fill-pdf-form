@@ -11,6 +11,8 @@
     {"page": 1, "anchor": "Кв.",         "value": "12",                      "x_offset": 18},
     {"page": 1, "anchor": "Телефон",     "value": "+7 495 123-45-67",        "x_offset": 8},
     {"page": 1, "anchor": "наименование мед. учреждения", "value": "General Hospital", "x_offset": 8},
-    {"page": 1, "anchor": "Дата:",       "value": "01.01.2026",              "x_offset": 8, "occurrence": 1}
+    {"page": 1, "anchor": "Дата:",       "value": "01.01.2026",              "x_offset": 8, "occurrence": 1},
+    {"_comment": "Checkbox: ☐ is a graphic primitive (invisible to text extract). Use absolute xy inside the box. Coordinates here are placeholders — probe your specific form.",
+     "page": 1, "xy": [51, 559],         "value": "✓",                        "font_size": 10}
   ]
 }

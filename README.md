@@ -63,6 +63,21 @@ Optional per-field: `x_offset`, `y_offset`, `font_size`.
 
 The script computes the *typographic baseline* — `y_top + ascender × font_size` — by pulling ascender/size from the nearest span in `page.get_text("dict")`. This matters: `search_for()` returns a bbox whose `y1` includes the font's descender, so naively setting your overlay's baseline to `y1` would drop the new text 2-3pt below the label and make the form's underscore line slice through the middle of your text. Using the real ascender-based baseline keeps your text sitting cleanly above the line.
 
+## Checkboxes
+
+PDFs commonly render `☐` as a graphic primitive that's invisible to text extraction — so anchoring on the checkbox itself doesn't work. The reliable approach: anchor on the *label text* next to the box, then nudge a Unicode tick into the box with `xy` (absolute) or a negative `x_offset`.
+
+```json
+{ "page": 1, "xy": [51, 559], "value": "✓", "font_size": 10 }
+```
+
+How to find the right `xy`:
+1. Render the page once with `preview.py --dpi 300`.
+2. Crop tight to the checkbox area in `fill.py`'s probe mode (or just guess from the page coordinates — `probe.py` shows you the label's box, the checkbox is usually 8-15pt to its left).
+3. Iterate one or two times. `font_size` around `10-12` fills a standard 8-10pt square.
+
+Glyphs that work cleanly in Arial Unicode: `✓` (U+2713), `✗` (U+2717), `☑` (U+2611), `X`.
+
 ## Common gotchas
 
 - **Cyrillic / Vietnamese shows as boxes** → font lacks the script. Pass a Unicode TTF via `font_path` (Arial Unicode, DejaVu Sans, Noto Sans).
