@@ -1,0 +1,16 @@
+{
+  "_comment": "Example for a Russian-language form (CLASS-ASSISTANCE-style medical confidentiality release). Anchors are the LABELS as they appear in the PDF; values are placeholder data — replace with your own.",
+  "fields": [
+    {"page": 1, "anchor": "ФИО",         "value": "Иванова Мария Петровна",  "x_offset": 8, "occurrence": 1},
+    {"page": 1, "anchor": "Д.Р.",        "value": "01.01.1970",              "x_offset": 12},
+    {"page": 1, "anchor": "Страна",      "value": "Россия",                  "x_offset": 30},
+    {"page": 1, "anchor": "Индекс",      "value": "101000",                  "x_offset": 18},
+    {"page": 1, "anchor": "Город",       "value": "Москва",                  "x_offset": 12},
+    {"page": 1, "anchor": "Улица",       "value": "Тверская",                "x_offset": 8},
+    {"page": 1, "anchor": "Дом",         "value": "5",                       "x_offset": 18, "occurrence": 2},
+    {"page": 1, "anchor": "Кв.",         "value": "12",                      "x_offset": 18},
+    {"page": 1, "anchor": "Телефон",     "value": "+7 495 123-45-67",        "x_offset": 8},
+    {"page": 1, "anchor": "наименование мед. учреждения", "value": "General Hospital", "x_offset": 8},
+    {"page": 1, "anchor": "Дата:",       "value": "01.01.2026",              "x_offset": 8, "occurrence": 1}
+  ]
+}

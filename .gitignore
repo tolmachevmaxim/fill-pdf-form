@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+.venv/
+venv/
+*.egg-info/
+.idea/
+.vscode/
+
+# Local test outputs
+/tmp/
+*_filled.pdf
+preview/
