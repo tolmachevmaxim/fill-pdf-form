@@ -21,6 +21,9 @@ python3 $S/scripts/fill.py form.pdf config.json form_filled.pdf
 
 # 3. Render PNGs for visual QA
 python3 $S/scripts/preview.py form_filled.pdf
+
+# 4. Extract a signature from a photo (transparent PNG, pen-blue ink)
+python3 $S/scripts/extract_signature.py photo.jpg signature.png --rotate -90
 ```
 
 Example configs: `assets/example_rus.json`, `assets/example_eng.json`

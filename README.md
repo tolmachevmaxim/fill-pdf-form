@@ -94,16 +94,21 @@ Add an `image` key to any field — the overlay becomes the PNG/JPG instead of t
 
 ### Preparing a signature image
 
-If you only have a phone photo on textured paper / passport, the included recipe (no extra dependencies beyond Pillow + numpy) cleans it up:
+If you only have a phone photo on textured paper, use the bundled extractor:
 
-1. Convert to luminance.
-2. Hard-threshold at ~95 (dark ink wins; lighter tones become transparent).
-3. Drop small connected components (<80 px) to kill paper-texture specks.
-4. Trim to bbox, pad a few pixels, rotate as needed.
+```bash
+python3 scripts/extract_signature.py photo.jpg signature.png \
+    --threshold 95 --min-blob 80 --rotate -90
+```
 
-The result is a transparent PNG with pure-black strokes — pastes cleanly over any form's signature line.
+It thresholds dark pixels against the background, drops paper-texture specks (small connected components), trims to the signature, optionally rotates, and saves as a transparent PNG.
 
-A complete extractor script isn't bundled — it's three dozen lines of Pillow + numpy and depends on the source quality; ask Claude to generate one for your specific photo.
+`--color "#080F5A"` (default) tints the strokes a dark navy that reads like a ballpoint pen on paper — pure black looks like a print artifact in context. Use `--color "#000000"` if you actually want black, or any other `#RRGGBB`.
+
+Hints for the parameters:
+- `--threshold` — higher = more pixels treated as ink. Start at 95; if texture leaks through, lower it to 75-85; if thin strokes vanish, raise it.
+- `--min-blob` — minimum connected component size in pixels. 80 kills typical paper-texture noise without eating strokes.
+- `--rotate` — degrees counter-clockwise. `-90` for a signature that was photographed vertically.
 
 ## Common gotchas
 
